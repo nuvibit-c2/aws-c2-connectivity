@@ -210,7 +210,7 @@
 # ¦ NTC NETWORK FIREWALL
 # ---------------------------------------------------------------------------------------------------------------------
 module "ntc_network_firewall" {
-  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-network-firewall?ref=2.0.1"
+  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-network-firewall?ref=2.1.0"
 
   # DISABLED TO SAVE COSTS: the network firewall is intentionally not deployed in this org
   # AWS Network Firewall is billed per firewall endpoint (one per availability zone) per hour plus per GB processed
@@ -264,6 +264,15 @@ module "ntc_network_firewall" {
     #   - STRICT_ORDER: Rules evaluated in priority order (traditional firewall)
     #   - DEFAULT_ACTION_ORDER: All PASS rules first, then DROP rules
     stateful_engine_options_rule_order = "STRICT_ORDER"
+
+    # HOME_NET for AWS managed rule groups: all AWS (IPAM) and on-prem ranges,
+    # otherwise only the inspection VPC CIDR would be treated as HOME_NET
+    policy_variables = {
+      HOME_NET = concat(
+        module.ntc_ipam.nested_pools_cidrs["/toplevel"],
+        ["10.0.0.0/8", "192.168.0.0/16"]
+      )
+    }
   }
 
   # -------------------------------------------------------------------------------------------------------------------
