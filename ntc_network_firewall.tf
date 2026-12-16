@@ -154,7 +154,7 @@
 # Best Practices:
 #   ✓ Start with Malware Domains and Botnet (low false positives)
 #   ✓ Test Web Attacks separately (may block legitimate traffic)
-#   ✓ Use override actions to tune rules without disabling entirely
+#   ✓ Roll out a new managed rule group in alert-only mode first (override_action = "DROP_TO_ALERT")
 #   ✓ Review findings regularly to optimize rule set
 #
 # LOGGING CONFIGURATION - VISIBILITY & COMPLIANCE
@@ -210,7 +210,7 @@
 # ¦ NTC NETWORK FIREWALL
 # ---------------------------------------------------------------------------------------------------------------------
 module "ntc_network_firewall" {
-  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-network-firewall?ref=2.1.0"
+  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-network-firewall?ref=2.1.1"
 
   # DISABLED TO SAVE COSTS: the network firewall is intentionally not deployed in this org
   # AWS Network Firewall is billed per firewall endpoint (one per availability zone) per hour plus per GB processed
@@ -712,7 +712,9 @@ module "ntc_network_firewall" {
   #   ✓ Start with: Malware Domains + Botnet (minimal false positives)
   #   ✓ Add carefully: Web Attacks (may block legitimate traffic)
   #   ✓ Monitor ALERT logs for false positives
-  #   ✓ Use override actions to tune without disabling
+  #   ✓ Use override_action = "DROP_TO_ALERT" to run a whole managed rule group in alert-only mode,
+  #     check the ALERT logs for false positives and remove the override to start dropping
+  #     (AWS supports one override per rule group, individual rules cannot be overridden)
   #
   # Priority Assignment:
   #   • Higher numbers = lower priority (evaluated later)
@@ -723,6 +725,8 @@ module "ntc_network_firewall" {
     {
       name     = "ThreatSignaturesBotnetStrictOrder" # Block known botnet command & control servers
       priority = 100                                 # Evaluated after custom rules (priority 1-30)
+
+      # override_action = "DROP_TO_ALERT" # alert-only rollout: log matches as alerts instead of dropping, remove to enforce
     },
     {
       name     = "AbusedLegitMalwareDomainsStrictOrder" # Block compromised legitimate domains
